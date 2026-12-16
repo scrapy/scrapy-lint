@@ -11,8 +11,10 @@ Finds out if the Python version that your project declares does not name a
 single Python version series, e.g. an open version range.
 
 A version range counts as naming a single series when only one Python series
-satisfies it, e.g. ``>=3.12,<3.13``. A range with no upper bound never does,
-since Python series that do not exist yet also satisfy it.
+satisfies it, e.g. ``>=3.12,<3.13``. Python series that do not exist yet count
+as well, so a range with no upper bound never names a single series, and
+neither does one whose upper bound leaves room for a later series, e.g.
+``>=3.12,<4``.
 
 Leaving the patch version out, e.g. ``3.12``, is fine: Python patch releases
 only carry bug fixes, and the rare fixes that break backward compatibility

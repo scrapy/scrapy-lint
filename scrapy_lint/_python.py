@@ -20,6 +20,15 @@ _SERIES_PROBE_MICROS = (0, 99)
 # specifier that allows it is open-ended, and hence allows series that are not
 # known yet.
 _FUTURE_VERSION = "9999.0"
+_KNOWN_MAJORS = sorted({int(series.split(".")[0]) for series in PYTHON_EOL})
+# Series probed to find out how many series a specifier allows. Known series
+# are not enough: a range may also allow series that do not exist yet, e.g.
+# ">=3.15,<4" allows every 3.x series from the newest known one onwards.
+_PROBE_SERIES = tuple(
+    f"{major}.{minor}"
+    for major in (*_KNOWN_MAJORS, _KNOWN_MAJORS[-1] + 1)
+    for minor in range(100)
+)
 
 
 def end_of_life(series: str) -> date | None:
@@ -69,16 +78,16 @@ def _named_series(specifier: SpecifierSet) -> str | None:
 
 
 def _sole_allowed_series(specifier: SpecifierSet) -> str | None:
-    """Return the only known Python series that *specifier* allows.
+    """Return the only Python series that *specifier* allows.
 
-    The result is ``None`` unless *specifier* is bounded above, since an
-    open-ended range also allows series that are not known yet, and ``None``
-    as well when the known series that it allows are not exactly one, e.g. for
-    ``">=3.12"`` or ``">=3.99,<4.0"``.
+    Series that do not exist yet count, so ``">=3.15,<4"`` allows more than one
+    series even while 3.15 is the newest known series, and ``">=3.99,<4.0"``
+    allows a single one. The result is ``None`` unless *specifier* is bounded
+    above, since an open-ended range allows series beyond every probed one.
     """
     if specifier.contains(_FUTURE_VERSION):
         return None
-    allowed = [series for series in PYTHON_EOL if _allows_series(specifier, series)]
+    allowed = [series for series in _PROBE_SERIES if _allows_series(specifier, series)]
     if len(allowed) != 1:
         return None
     return allowed[0]

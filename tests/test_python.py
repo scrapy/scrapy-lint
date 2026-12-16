@@ -114,7 +114,7 @@ CASES: Cases = (
                     path="pyproject.toml",
                 ),
             ),
-            # Ranges that more than one known Python series satisfies are not.
+            # Ranges that more than one Python series satisfies are not.
             (
                 'requires-python = ">=3.12,<3.14"',
                 ExpectedIssue(
@@ -123,15 +123,29 @@ CASES: Cases = (
                     path="pyproject.toml",
                 ),
             ),
-            # Ranges of unknown Python versions.
+            # Including series that do not exist yet: 3.15 is the newest known
+            # series, but these ranges also allow 3.16 and later ones.
             (
-                'requires-python = ">=3.99,<4.0"',
+                'requires-python = ">=3.15,<4"',
                 ExpectedIssue(
-                    message=unfrozen_issue("requires-python", ">=3.99,<4.0"),
+                    message=unfrozen_issue("requires-python", ">=3.15,<4"),
                     line=2,
                     path="pyproject.toml",
                 ),
             ),
+            (
+                'requires-python = ">=3.15,<3.17"',
+                ExpectedIssue(
+                    message=unfrozen_issue("requires-python", ">=3.15,<3.17"),
+                    line=2,
+                    path="pyproject.toml",
+                ),
+            ),
+            # A range bounded right above the newest known series still pins.
+            ('requires-python = ">=3.15,<3.16"', NO_ISSUE),
+            # Ranges of unknown Python versions pin like an equivalent == pin.
+            ('requires-python = ">=3.99,<4.0"', NO_ISSUE),
+            ('requires-python = "==3.99.*"', NO_ISSUE),
             (
                 'requires-python = ">=3.99"',
                 ExpectedIssue(
