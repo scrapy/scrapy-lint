@@ -13,9 +13,10 @@ if TYPE_CHECKING:
 
 _SERIES_RELEASE_PARTS = 2  # major and minor
 _SCRAPY_STACK = re.compile(r"scrapy:(?P<series>[\w.-]+?)(?:-\d{8})?")
-# Micro versions probed to find out whether a specifier allows a series. A
-# specifier may exclude the first releases of a series, e.g. ">=3.11.5,<3.12".
-_SERIES_PROBE_MICROS = (0, 99)
+# Micro versions probed to find out whether a specifier allows a series. Both
+# bounds of a range may sit within one series, e.g. ">=3.11.4,<=3.11.9", so
+# probing only the first and last micro version is not enough.
+_SERIES_PROBE_MICROS = range(100)
 # Version beyond every series that Python may realistically ever reach. A
 # specifier that allows it is open-ended, and hence allows series that are not
 # known yet.
@@ -49,14 +50,14 @@ def allowed_series(specifier: SpecifierSet) -> list[str]:
     if series is not None:
         return [series]
     # PYTHON_EOL goes from the oldest series to the newest one.
-    return [series for series in PYTHON_EOL if specifier.contains(series)]
+    return [series for series in PYTHON_EOL if _allows_series(specifier, series)]
 
 
 def pinned_series(specifier: SpecifierSet) -> str | None:
     """Return the Python series that *specifier* pins.
 
     The result is ``None`` for specifiers that allow more than one series, e.g.
-    open version ranges.
+    ``">=3.12"`` or ``">=3.12,<3.14"``.
     """
     series = _named_series(specifier)
     if series is not None:

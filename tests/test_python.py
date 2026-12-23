@@ -143,6 +143,8 @@ CASES: Cases = (
             ),
             # A range bounded right above the newest known series still pins.
             ('requires-python = ">=3.15,<3.16"', NO_ISSUE),
+            # Both bounds of a range may sit within a single series.
+            ('requires-python = ">=3.11.4,<=3.11.9"', NO_ISSUE),
             # Ranges of unknown Python versions pin like an equivalent == pin.
             ('requires-python = ">=3.99,<4.0"', NO_ISSUE),
             ('requires-python = "==3.99.*"', NO_ISSUE),
@@ -242,6 +244,24 @@ CASES: Cases = (
             stack_issue(
                 "SCP64 stack Python mismatch: stack Python 3.12 does not match "
                 "requires-python (>=3.13,<3.14)",
+            ),
+        ),
+        {},
+    ),
+    # A series counts as allowed even when its first micro versions are not,
+    # so the stack Python matches and there is no mismatch report.
+    (
+        (
+            SCRAPY_CFG,
+            stack(SUPPORTED_STACK),
+            pyproject('[project]\nrequires-python = ">=3.12.5"\n'),
+        ),
+        (
+            NO_ROOT_REQUIREMENTS,
+            ExpectedIssue(
+                message=unfrozen_issue("requires-python", ">=3.12.5"),
+                line=2,
+                path="pyproject.toml",
             ),
         ),
         {},
