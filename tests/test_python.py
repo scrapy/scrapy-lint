@@ -101,7 +101,53 @@ CASES: Cases = (
                     ),
                 ),
             ),
-            # Ranges of unknown Python versions.
+            # Ranges that only one known Python series satisfies are pinned.
+            ('requires-python = ">=3.12,<3.13"', NO_ISSUE),
+            # Including ranges that leave out the first releases of a series.
+            ('requires-python = ">=3.12.5,<3.13"', NO_ISSUE),
+            ('requires-python = "==3.12.*,!=3.12.0"', NO_ISSUE),
+            (
+                'requires-python = ">=3.9,<3.10"',
+                ExpectedIssue(
+                    message=eol_issue("requires-python", "3.9", "2025-10-31"),
+                    line=2,
+                    path="pyproject.toml",
+                ),
+            ),
+            # Ranges that more than one Python series satisfies are not.
+            (
+                'requires-python = ">=3.12,<3.14"',
+                ExpectedIssue(
+                    message=unfrozen_issue("requires-python", ">=3.12,<3.14"),
+                    line=2,
+                    path="pyproject.toml",
+                ),
+            ),
+            # Including series that do not exist yet: 3.15 is the newest known
+            # series, but these ranges also allow 3.16 and later ones.
+            (
+                'requires-python = ">=3.15,<4"',
+                ExpectedIssue(
+                    message=unfrozen_issue("requires-python", ">=3.15,<4"),
+                    line=2,
+                    path="pyproject.toml",
+                ),
+            ),
+            (
+                'requires-python = ">=3.15,<3.17"',
+                ExpectedIssue(
+                    message=unfrozen_issue("requires-python", ">=3.15,<3.17"),
+                    line=2,
+                    path="pyproject.toml",
+                ),
+            ),
+            # A range bounded right above the newest known series still pins.
+            ('requires-python = ">=3.15,<3.16"', NO_ISSUE),
+            # Both bounds of a range may sit within a single series.
+            ('requires-python = ">=3.11.4,<=3.11.9"', NO_ISSUE),
+            # Ranges of unknown Python versions pin like an equivalent == pin.
+            ('requires-python = ">=3.99,<4.0"', NO_ISSUE),
+            ('requires-python = "==3.99.*"', NO_ISSUE),
             (
                 'requires-python = ">=3.99"',
                 ExpectedIssue(
@@ -181,6 +227,41 @@ CASES: Cases = (
             stack_issue(
                 "SCP64 stack Python mismatch: stack Python 3.12 does not match "
                 "requires-python (>=3.13)",
+            ),
+        ),
+        {},
+    ),
+    # A range that only one known Python series satisfies is checked against
+    # the stack like any other pin.
+    (
+        (
+            SCRAPY_CFG,
+            stack(SUPPORTED_STACK),
+            pyproject('[project]\nrequires-python = ">=3.13,<3.14"\n'),
+        ),
+        (
+            NO_ROOT_REQUIREMENTS,
+            stack_issue(
+                "SCP64 stack Python mismatch: stack Python 3.12 does not match "
+                "requires-python (>=3.13,<3.14)",
+            ),
+        ),
+        {},
+    ),
+    # A series counts as allowed even when its first micro versions are not,
+    # so the stack Python matches and there is no mismatch report.
+    (
+        (
+            SCRAPY_CFG,
+            stack(SUPPORTED_STACK),
+            pyproject('[project]\nrequires-python = ">=3.12.5"\n'),
+        ),
+        (
+            NO_ROOT_REQUIREMENTS,
+            ExpectedIssue(
+                message=unfrozen_issue("requires-python", ">=3.12.5"),
+                line=2,
+                path="pyproject.toml",
             ),
         ),
         {},

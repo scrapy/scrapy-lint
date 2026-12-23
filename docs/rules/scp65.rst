@@ -7,8 +7,9 @@ SCP65: Python not frozen
 What it does
 ============
 
-Finds out if the Python version that your project declares does not name a
-single Python version series, e.g. a version range.
+Finds out if the Python version that your project declares allows more than
+one Python version series, e.g. ``>=3.12`` or ``>=3.12,<4``. Ranges that allow
+a single series, e.g. ``>=3.12,<3.13``, are fine.
 
 Leaving the patch version out, e.g. ``3.12``, is fine: Python patch releases
 only carry bug fixes, and the rare fixes that break backward compatibility
